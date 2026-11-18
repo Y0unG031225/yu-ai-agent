@@ -4,6 +4,8 @@ import jakarta.annotation.Resource;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.util.MimeTypeUtils;
 
 import java.util.UUID;
 
@@ -17,18 +19,23 @@ class LoveAppTest {
     @Resource
     private LoveApp loveApp;
 
+    /**
+     * 多模态版本测试
+     */
     @Test
     void testChat() {
         String chatId = UUID.randomUUID().toString();
         //第一轮
-        String message = "你好，我是yang!";
-        String answer = loveApp.doChat(message, chatId);
+        String message = "你好，我是yang!,图片中是我的另一半,请你描述一下她";
+        String imageAnswer = loveApp.doChat(message, chatId,new ClassPathResource("images/liang.png"),
+                MimeTypeUtils.IMAGE_PNG);
+        assertNotNull(imageAnswer);
+        assertFalse(imageAnswer.isBlank());
         //第二轮
         message = "我想让另一半(她的名字叫凉)更爱我";
-        answer = loveApp.doChat(message, chatId);
+        String answer = loveApp.doChat(message, chatId);
         Assertions.assertNotNull(answer);
         //第三轮
-
         message = "我的另一半叫什么来着，刚才跟你说过";
         answer = loveApp.doChat(message, chatId);
         Assertions.assertNotNull(answer);
@@ -36,15 +43,17 @@ class LoveAppTest {
 
     @Test
     void doChatWithReport(){
-        String chatId = UUID.randomUUID().toString();
-        //第一轮
-        String message = "你好，我是yang,我想让另一半(凉)更爱我，但我不知道怎么做";
-        LoveApp.LoveReport loveReport = loveApp.doChatWithReport(message, chatId);
-        Assertions.assertNotNull(loveReport);
+        LoveApp.LoveReport report = loveApp.doChatWithReport(
+                "最近我们因为周末安排经常争吵，我应该怎么沟通？",
+                UUID.randomUUID().toString(),
+                "Yang",
+                "中文"
+        );
+
+        Assertions.assertNotNull(report);
+        Assertions.assertNotNull(report.title());
+        Assertions.assertFalse(report.suggestions().isEmpty());
     }
-
-
-
 
 
     @Test
@@ -64,4 +73,32 @@ class LoveAppTest {
                 chatId
         );
     }
+
+
+
+    @Test
+    void testReplyToGreeting() {
+        String chatId = UUID.randomUUID().toString();
+        String message = "你好，我叫小杨。最近我们经常因为周末安排吵架，我该怎么沟通？";
+
+        String reply = loveApp.replyToGreeting(message, chatId);
+
+        System.out.println("AI 回复：" + reply);
+        assertNotNull(reply);
+        assertTrue(reply.contains("小杨"), "回复应该包含提取出的用户名");
+    }
+
+
+    @Test
+    void testReplyToGreeting_En() {
+        String chatId = UUID.randomUUID().toString();
+        String message = "hello! My name is yang. I like a girl! How can I get her?";
+
+        String reply = loveApp.replyToGreeting(message, chatId);
+
+        System.out.println("AI 回复：" + reply);
+        assertNotNull(reply);
+        assertTrue(reply.contains("yang"), "回复应该包含提取出的用户名");
+    }
+
 }
