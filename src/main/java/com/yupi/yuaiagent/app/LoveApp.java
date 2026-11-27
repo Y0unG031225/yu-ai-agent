@@ -8,25 +8,33 @@ import com.yupi.yuaiagent.config.ModerationProperties;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
+import org.springframework.ai.chat.client.advisor.api.Advisor;
+import org.springframework.ai.chat.client.advisor.vectorstore.QuestionAnswerAdvisor;
 import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.chat.memory.MessageWindowChatMemory;
 import org.springframework.ai.chat.memory.repository.jdbc.JdbcChatMemoryRepository;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.stereotype.Component;
-
-
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.util.MimeType;
-
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+
+
 
 
 @Component
 @Slf4j
 public class LoveApp {
+
+    @jakarta.annotation.Resource
+    private VectorStore loveAppVectorStore;
+
+    @jakarta.annotation.Resource
+    private Advisor loveAppRagCloudAdvisor;
 
     private final ChatClient chatClient;
 
@@ -39,6 +47,8 @@ public class LoveApp {
 
 
     private static final Resource REPROT_TEMPLATE = new ClassPathResource("templates/love-report.st");
+
+
 
 
 
@@ -84,8 +94,7 @@ public class LoveApp {
                 .defaultAdvisors(
                         new BannedWordAdvisor(moderationProperties.bannedWords()),
                         MessageChatMemoryAdvisor.builder(chatMemory).order(0).build(),
-                        new ReReadingAdvisor().withOrder(100),
-                        new MyLoggerAdvisor().withOrder(200)
+                        new ReReadingAdvisor().withOrder(100)
 
                 )
                 .build();
@@ -206,6 +215,52 @@ public class LoveApp {
                 .call()
                 .content();
     }
+
+
+
+
+    public String doChatWithRag(String message, String chatId,Resource image, MimeType mimeType){
+
+        ChatResponse chatResponse = chatClient
+                .prompt()
+                .system(system -> system
+                        .text(REPROT_TEMPLATE, StandardCharsets.UTF_8)
+                        .param("username","yang")
+                        .param("language", "中文"))
+                .user(user-> {
+                    user.text(message);
+                    if (image != null) {
+                        user.media(mimeType, image);
+                    }
+                })
+                .advisors(spec->spec.param(ChatMemory.CONVERSATION_ID, chatId)
+//                        .param(CHAT_MEMORY_RETRIEVE_SIZE_KEY,10)    我已经设置了滑动窗口 这句就没有必要在设置了
+                )
+                .advisors(new MyLoggerAdvisor())
+                .advisors(QuestionAnswerAdvisor.builder(loveAppVectorStore).build())//新版SpringAI改成了build模式
+                .call()
+                .chatResponse();
+        String content = chatResponse.getResult().getOutput().getText();
+        log.info("content {}",content);
+    return content;
+
+    }
+
+
+
+    public String doChatWithRagCloud(String message, String chatId) {
+        String content = chatClient
+                .prompt()
+                .user(message)
+                .advisors(spec -> spec.param(ChatMemory.CONVERSATION_ID, chatId))
+                .advisors(new MyLoggerAdvisor())
+                .advisors(loveAppRagCloudAdvisor)
+                .call()
+                .content();
+        log.info("content: {}", content);
+        return content;
+    }
+
 
 
 

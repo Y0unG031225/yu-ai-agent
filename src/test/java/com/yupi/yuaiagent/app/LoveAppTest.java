@@ -101,4 +101,21 @@ class LoveAppTest {
         assertTrue(reply.contains("yang"), "回复应该包含提取出的用户名");
     }
 
+    @Test
+    void doChatWithRag() {
+        String chatId = UUID.randomUUID().toString();
+        String message="我已经结婚了，但是婚后关系不太亲密，怎么办？";
+        String answer =  loveApp.doChatWithRag(message, chatId,null,null);
+        Assertions.assertNotNull(answer);
+
+    }
+
+    @Test
+    void doChatWithRagCloud() {
+
+        String chatId = UUID.randomUUID().toString();
+        String message="我已经结婚了，但是婚后关系不太亲密，怎么办？";
+        String answer =  loveApp.doChatWithRagCloud(message, chatId);
+        Assertions.assertNotNull(answer);
+    }
 }

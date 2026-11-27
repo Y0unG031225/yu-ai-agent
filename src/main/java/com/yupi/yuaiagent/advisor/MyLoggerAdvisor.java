@@ -61,12 +61,12 @@ public class MyLoggerAdvisor implements CallAdvisor, StreamAdvisor {
 
 	private void logRequest(ChatClientRequest request) {
 
-//		logger.info("ai request: {}", request);
+		logger.info("ai request: {}", request);
 	}
 
 	private void logResponse(ChatClientResponse chatClientResponse) {
 
-//		logger.info("ai response: {}", chatClientResponse);
+		logger.info("ai response: {}", chatClientResponse);
 	}
 
 
